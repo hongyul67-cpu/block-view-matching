@@ -183,6 +183,11 @@
   <header>
     <h1>블록 <span>뷰</span> 매칭</h1>
     <div class="meta">5개 투영도(정면·우측·좌측·후면·평면)를 보고 같은 3D 구조를 완성하세요</div>
+    <!-- 선생님용 입구 — 학생용 화면은 그대로 두고, 같은 내용을 교실 화면용 슬라이드로 한 벌 더 연다.
+         화면(board-pro.js)은 links 의 공용 파일이고 원고(lesson.js)만 이 저장소 것이다. -->
+    <button type="button" id="openBoard"
+      style="margin-top:8px;background:none;border:none;color:var(--sub);font-size:13px;cursor:pointer;font-family:inherit">
+      📽️ 수업 슬라이드 열기 (선생님용) →</button>
   </header>
 
   <div class="topbar">
@@ -699,14 +704,14 @@ loadProblem('easy', 0);
     return d[m];
   }
   /* 도구마다 화면 구조가 달라, 계급은 화면 구석 배지로 공통 표시한다 */
-  /* 오른쪽 아래 구석에는 「🎓 수업모드」(class-mode.js) · 「🔇 소리」(fx.js) 도 붙는다.
-     계급 배지는 z-index 가 낮아 그 밑에 깔려 안 보이므로, 붙어 있는 것들을 재서
+  /* 오른쪽 아래 구석에는 「🔇 소리」(fx.js) 가 붙는다.
+     계급 배지는 z-index 가 낮아 그 밑에 깔려 안 보이므로, 붙어 있는 것을 재서
      제일 위로 올린다. backbar.js 가 왼쪽 아래에서 쓰는 방식과 같다.
-     두 단추가 fx.js 처럼 늦게 붙는 경우가 있어 load 뒤에 한 번 더 잰다. */
+     소리 토글이 늦게 붙는 경우가 있어 load 뒤에 한 번 더 잰다. */
   function stackBadge(el){
     function place(){
       var up=10;
-      ['.cm-launch','#fxSnd'].forEach(function(s){
+      ['#fxSnd'].forEach(function(s){
         var o=document.querySelector(s); if(!o) return;
         var r=o.getBoundingClientRect();
         if(r.height) up=Math.max(up, Math.round(window.innerHeight-r.top)+6);
@@ -767,7 +772,6 @@ loadProblem('easy', 0);
   }, 60);
 })();
 </script>
-<script src="https://hongyul67-cpu.github.io/links/class-mode.js"></script>
 <script>
 /* 제출: 어느 난이도를 몇 문제 완료했는지를 단계별로 선생님 시트에 보냄 */
 function rcHasEndpoint(){
@@ -823,7 +827,41 @@ function rcSubmit(){
 })();
 </script>
 <!-- 공용 기록 초기화 (교실 공용 PC용) -->
+<script>
+/* ══════════ 수업 슬라이드 (선생님용) ══════════
+   원고는 lesson.js, 화면은 links 의 공용 board-pro.js 다 — 저장소마다 사본을 두지 않는다.
+   게임 화면은 학생이 직접 쌓아 보는 곳이고, 이쪽은 교실 앞에 띄우는 것이다. */
+document.getElementById('openBoard').onclick = function(){
+  if(!window.BoardPro || !(window.LESSON||[]).length){
+    alert('수업 슬라이드를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.'); return;
+  }
+  var ALL=window.LESSON, LF=window.LESSFIG||{}, units=[];
+  ALL.forEach(function(s){ if(units.indexOf(s.u)<0) units.push(s.u); });
+  var menu = units.map(function(u){
+    var list = ALL.filter(function(s){ return s.u===u; });
+    return { icon:'🧩', title:u, desc:'슬라이드 '+list.length+'장 · '+list[0].t,
+             run:{ kind:'lesson', deck:list } };
+  });
+  menu.push({ icon:'📚', wide:true, title:'전체 이어서 ('+ALL.length+'장)',
+              desc:'투상의 뜻부터 쌓을 때의 규칙까지 순서대로 진행합니다.',
+              run:{ kind:'lesson', deck:ALL } });
+  menu.push({ icon:'⬜', wide:true, title:'빈 칠판',
+              desc:'슬라이드 없이 판서만. 칸 격자를 직접 그려 설명할 때.',
+              run:{ kind:'blank' } });
+  BoardPro.open({
+    title:'📽️ 블록 뷰 매칭 · 수업 슬라이드',
+    sub:'요점 → <b>발문</b> → 퀴즈 → 정답을 하나씩 엽니다. 화면 어디든 바로 판서됩니다.<br>'+
+        '요점 속 <b>파란 빈칸</b>은 눌러야 답이 보입니다.',
+    menu: menu,
+    fig: function(s){ return (s.fig && LF[s.fig]) ? LF[s.fig]() : ''; }
+  });
+};
+</script>
 <script src="https://hongyul67-cpu.github.io/links/reset.js"></script>
 <script src="https://hongyul67-cpu.github.io/links/backbar.js"></script>
+<!-- 수업 슬라이드 — 원고(lesson.js)는 이 저장소 것, 화면(board-pro.js)은 links 의 공용 파일이다.
+     저장소마다 사본을 두지 않는다. 뷰어를 고칠 일이 생기면 links 저장소에서 고친다. -->
+<script src="lesson.js"></script>
+<script src="https://hongyul67-cpu.github.io/links/board-pro.js"></script>
 </body>
 </html>
