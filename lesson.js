@@ -103,14 +103,15 @@ function isoSvg(list) {
   /* 바닥 격자 */
   var x, z;
   for (x = 0; x < n; x++) for (z = 0; z < n; z++) {
-    var cx = ox + (x - z) * tw, cy = oy + (x + z) * th + cht;
+    var cx = ox + (x - (n - 1 - z)) * tw, cy = oy + (x + (n - 1 - z)) * th + cht;
     out += '<path d="M' + cx + ' ' + (cy - th) + ' L' + (cx + tw) + ' ' + cy +
            ' L' + cx + ' ' + (cy + th) + ' L' + (cx - tw) + ' ' + cy + ' z" ' +
            'fill="none" stroke="rgba(255,255,255,.10)" stroke-width="1"/>';
   }
-  var bs = list.slice().sort(function (a, b) { return (a[0] + a[2]) - (b[0] + b[2]) || a[1] - b[1]; });
+  /* 앞-오른쪽에서 본다 — 게임의 render3D 와 같다(2026-09-30 둘 다 고침). z 대신 n-1-z */
+  var bs = list.slice().sort(function (a, b) { return (a[0] - a[2]) - (b[0] - b[2]) || a[1] - b[1]; });
   bs.forEach(function (b) {
-    var cx = ox + (b[0] - b[2]) * tw, cy = oy + (b[0] + b[2]) * th - b[1] * cht;
+    var cx = ox + (b[0] - (n - 1 - b[2])) * tw, cy = oy + (b[0] + (n - 1 - b[2])) * th - b[1] * cht;
     var base = HEX[b[3]];
     [[[cx, cy - th], [cx + tw, cy], [cx, cy + th], [cx - tw, cy], shade(base, 1.2)],
      [[cx - tw, cy], [cx, cy + th], [cx, cy + th + cht], [cx - tw, cy + cht], shade(base, .82)],
@@ -242,7 +243,7 @@ function arrange(third) {
 
 /* ══════════ figs.js 의 그림 (2026-09-30 그림04) ══════════
    아래 그림 가운데 입체(isoSvg)가 들어간 것은 **뒤-오른쪽**에서 본 모습이라 정면 뷰와 어긋났다
-   (노란 블록이 「뒤」라면서 앞으로 나와 보였다). figs.js 에 앞-오른쪽에서 본 모습으로 다시 그려
+   (노란 블록이 「뒤」라면서 앞으로 나와 보였다 — isoSvg 도 이제 고쳤다). figs.js 에 앞-오른쪽에서 본 모습으로 다시 그려
    게임 화면의 「📖 먼저 보고 시작하기」와 같은 그림을 쓴다. fig.js 를 못 불렀을 때만 옛 그림을 쓴다.
    hide — 그 장의 빈칸·퀴즈 정답이 되는 이름표(ans)를 ? 로 가린다 (정답 유출 방지) */
 function NF(key, old, hide) {
