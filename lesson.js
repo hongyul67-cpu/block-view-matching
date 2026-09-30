@@ -240,33 +240,46 @@ function arrange(third) {
          'grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:100%">' + body + '</div></div>';
 }
 
+/* ══════════ figs.js 의 그림 (2026-09-30 그림04) ══════════
+   아래 그림 가운데 입체(isoSvg)가 들어간 것은 **뒤-오른쪽**에서 본 모습이라 정면 뷰와 어긋났다
+   (노란 블록이 「뒤」라면서 앞으로 나와 보였다). figs.js 에 앞-오른쪽에서 본 모습으로 다시 그려
+   게임 화면의 「📖 먼저 보고 시작하기」와 같은 그림을 쓴다. fig.js 를 못 불렀을 때만 옛 그림을 쓴다.
+   hide — 그 장의 빈칸·퀴즈 정답이 되는 이름표(ans)를 ? 로 가린다 (정답 유출 방지) */
+function NF(key, old, hide) {
+  return function () {
+    var G = window.FIG;
+    if (G && G.has && G.has(key)) return one(G.svgOf(key, hide ? { labels: false } : {}));
+    return old();
+  };
+}
+
 var FIGS = {
-  iso:      function () { return one(isoSvg(BLOCKS)); },
+  iso:      NF('gravity', function () { return one(isoSvg(BLOCKS)); }),
   planes:   function () { return one(planesSvg()); },
-  arr3:     function () { return arrange(true); },
+  arr3:     NF('arr3', function () { return arrange(true); }),
   arr1:     function () { return two(arrange(true), '제3각법 — 평면도가 위, 우측면도가 오른쪽',
                                      arrange(false), '제1각법 — 평면도가 아래, 우측면도가 왼쪽'); },
   angleMark:function () { return two(markSvg(true),  '제3각법 기호 — 동심원이 왼쪽',
                                      markSvg(false), '제1각법 기호 — 동심원이 오른쪽'); },
   cellVsLine:function(){ return two(gridSvg(V.front), '이 게임 — 칸의 색으로 나타낸다',
                                     outlineSvg(V.front), '도면 — 선으로 나타낸다'); },
-  isoFront: function () { return two(isoSvg(BLOCKS), '입체 (등각으로 본 모습)',
-                                     gridSvg(V.front), '앞에서 본 그림'); },
-  fb:       function () { return two(gridSvg(V.front), '정면 — 도면에서는 정면도',
-                                     gridSvg(V.back),  '후면 — 도면에서는 배면도'); },
-  rl:       function () { return two(gridSvg(V.right), '우측면 — 오른쪽에서',
-                                     gridSvg(V.left),  '좌측면 — 왼쪽에서'); },
-  top:      function () { return two(isoSvg(BLOCKS), '입체',
-                                     gridSvg(V.top),  '평면 — 위에서 (뒤쪽이 위)'); },
-  five:     function () { return row([[gridSvg(V.front), '정면'], [gridSvg(V.right), '우측면'],
+  isoFront: NF('hidden', function () { return two(isoSvg(BLOCKS), '입체 (등각으로 본 모습)',
+                                     gridSvg(V.front), '앞에서 본 그림'); }),
+  fb:       NF('frontBack', function () { return two(gridSvg(V.front), '정면 — 도면에서는 정면도',
+                                     gridSvg(V.back),  '후면 — 도면에서는 배면도'); }, 1),
+  rl:       NF('rightLeft', function () { return two(gridSvg(V.right), '우측면 — 오른쪽에서',
+                                     gridSvg(V.left),  '좌측면 — 왼쪽에서'); }),
+  top:      NF('topView', function () { return two(isoSvg(BLOCKS), '입체',
+                                     gridSvg(V.top),  '평면 — 위에서 (뒤쪽이 위)'); }),
+  five:     NF('fiveViews', function () { return row([[gridSvg(V.front), '정면'], [gridSvg(V.right), '우측면'],
                                       [gridSvg(V.left), '좌측면'], [gridSvg(V.back), '후면'],
-                                      [gridSvg(V.top), '평면']]); },
-  hide:     function () { return two(isoSvg(BLOCKS), '노란 블록은 뒤에 있다',
-                                     gridSvg(V.front), '앞에서는 보이지 않는다'); },
+                                      [gridSvg(V.top), '평면']]); }),
+  hide:     NF('hidden', function () { return two(isoSvg(BLOCKS), '노란 블록은 뒤에 있다',
+                                     gridSvg(V.front), '앞에서는 보이지 않는다'); }),
   same:     function () { return two(gridSvg(V.front),  '물체 ㉠의 정면',
                                      gridSvg(V2.front), '물체 ㉡의 정면'); },
-  sameIso:  function () { return two(isoSvg(BLOCKS),  '물체 ㉠',
-                                     isoSvg(BLOCKS2), '물체 ㉡'); },
+  sameIso:  NF('sameIso', function () { return two(isoSvg(BLOCKS),  '물체 ㉠',
+                                     isoSvg(BLOCKS2), '물체 ㉡'); }),
   sameTop:  function () { return two(gridSvg(V.top),  '물체 ㉠의 평면',
                                      gridSvg(V2.top), '물체 ㉡의 평면'); },
   color:    function () { return two(gridSvg(V.right), '우측면',
