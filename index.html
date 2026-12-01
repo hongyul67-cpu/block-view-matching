@@ -80,9 +80,10 @@
     display:grid; grid-template-columns:repeat(5,1fr); gap:10px;
   }
   @media (max-width:680px){
-    .views-row{ grid-template-columns:repeat(3,1fr); }
+    .views-row{ grid-template-columns:repeat(3,minmax(0,1fr)); }
     .view-box{ padding:6px; }
-    .vcell{ width:auto; height:auto; aspect-ratio:1/1; min-width:14px; }
+    /* .view-box 를 앞에 붙여야 아래 기본 .vcell(18px 고정) 규칙을 이긴다 — 없으면 5×5(마스터)가 폰 폭을 넘침 */
+    .view-box .vcell{ width:auto; height:auto; aspect-ratio:1/1; min-width:0; }
     .view-box .view-grid{ width:100%; grid-template-columns:repeat(var(--n,4),1fr); }
   }
   .view-box{
