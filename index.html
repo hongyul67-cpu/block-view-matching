@@ -64,6 +64,8 @@
   }
   .num-grid button.active{background:var(--accent); color:#1a1208; border-color:var(--accent); font-weight:700;}
   .num-grid button.done{border-color:var(--good); color:var(--good);}
+  .num-grid button.more{width:auto;padding:0 9px;border-style:dashed;color:var(--accent);font-weight:700;}
+  .num-grid button.more:disabled{opacity:.4;cursor:default;}
 
   .spacer{flex:1;}
   .timer{font-variant-numeric:tabular-nums; font-size:14px; color:var(--sub);}
@@ -256,7 +258,7 @@
     </div>
 
     <div class="result-banner" id="resultBanner"></div>
-    <div class="hint">칸을 클릭할 때마다 색이 순환합니다(난이도에 따라 색 개수가 달라짐). 아래 <b>내 투영도</b>가 위쪽 <b>목표</b>와 똑같아지면 자동으로 완성 처리됩니다. 블록은 바닥이나 다른 블록 위에만 놓을 수 있어요(중력).</div>
+    <div class="hint">칸을 클릭할 때마다 색이 순환합니다(난이도에 따라 색 개수가 달라짐). 아래 <b>내 투영도</b>가 위쪽 <b>목표</b>와 똑같아지면 자동으로 완성 처리됩니다. 블록은 바닥이나 다른 블록 위에만 놓을 수 있어요(중력). 문제가 모자라면 번호 끝의 <b>🎲 +10</b> 을 눌러 무작위 새 문제를 더 만드세요.</div>
   </div>
 
 </div>
@@ -272,8 +274,12 @@ const DIFF_CONF = {
   medium: { grid:4, count:[4,6],   colors:2 },
   hard:   { grid:4, count:[6,9],   colors:3 },
   expert: { grid:4, count:[10,14], colors:3 },   // 최상: 촘촘한 4×4×4
-  master: { grid:5, count:[14,20], colors:3 }    // 마스터: 더 큰 5×5×5
+  master: { grid:5, count:[14,20], colors:3, start:20 }    // 마스터: 더 큰 5×5×5, 처음부터 20문제
 };
+/* 문제 수 — 처음엔 start(기본 10)개, 「🎲 +10」 단추로 무작위 새 문제를 10개씩 더 만든다(최대 MAX_PER_DIFF) */
+const MORE_STEP = 10;
+const MAX_PER_DIFF = 60;
+function startCount(d){ return DIFF_CONF[d].start || 10; }
 const DIFFS = ['easy','medium','hard','expert','master'];
 const PALETTE = ['red','blue','yellow'];
 
@@ -281,8 +287,8 @@ let state = {
   diff: 'easy',
   problemIndex: 0,
   puzzles: {},
-  done: Object.fromEntries(DIFFS.map(d=>[d, Array(10).fill(false)])),
-  peeked: Object.fromEntries(DIFFS.map(d=>[d, Array(10).fill(false)])),  // '정답 보기'로 완료한 문제
+  done: Object.fromEntries(DIFFS.map(d=>[d, Array(startCount(d)).fill(false)])),
+  peeked: Object.fromEntries(DIFFS.map(d=>[d, Array(startCount(d)).fill(false)])),  // '정답 보기'로 완료한 문제
   target: null,
   build: null,
   history: [],
@@ -326,11 +332,30 @@ function generatePuzzle(diff){
   return cells;
 }
 
+/* 같은 모양(위치+색)이 이미 있는 문제와 겹치면 다시 만든다 */
+function puzzleSig(cells){ return [...cells.entries()].map(e=>e[0]+':'+e[1]).sort().join('|'); }
+function addPuzzles(d, n){
+  const list = state.puzzles[d] || (state.puzzles[d] = []);
+  const seen = new Set(list.map(puzzleSig));
+  for(let i=0;i<n;i++){
+    let p, t=0;
+    do { p = generatePuzzle(d); t++; } while(seen.has(puzzleSig(p)) && t<30);
+    seen.add(puzzleSig(p));
+    list.push(p);
+  }
+}
 function buildAllPuzzles(){
-  DIFFS.forEach(d=>{
-    state.puzzles[d] = [];
-    for(let i=0;i<10;i++) state.puzzles[d].push(generatePuzzle(d));
-  });
+  DIFFS.forEach(d=>{ state.puzzles[d] = []; addPuzzles(d, startCount(d)); });
+}
+/* 「🎲 +10」 — 지금 난이도에 새 무작위 문제를 10개 덧붙이고 그 첫 문제로 간다. 푼 기록은 그대로 */
+function addMoreProblems(){
+  const d = state.diff, list = state.puzzles[d];
+  const n = Math.min(MORE_STEP, MAX_PER_DIFF - list.length);
+  if(n <= 0) return;
+  const first = list.length;
+  addPuzzles(d, n);
+  for(let i=0;i<n;i++){ state.done[d].push(false); state.peeked[d].push(false); }
+  loadProblem(d, first);
 }
 
 /* ---------------- 투영(뷰) 계산 ----------------
@@ -610,7 +635,8 @@ function renderLayerTabs(){
 function renderNumGrid(){
   const wrap=document.getElementById('numGrid');
   wrap.innerHTML='';
-  for(let i=0;i<10;i++){
+  const total = state.puzzles[state.diff].length;
+  for(let i=0;i<total;i++){
     const btn=document.createElement('button');
     btn.textContent=i+1;
     if(i===state.problemIndex) btn.classList.add('active');
@@ -618,8 +644,16 @@ function renderNumGrid(){
     btn.onclick=()=> loadProblem(state.diff,i);
     wrap.appendChild(btn);
   }
+  const more=document.createElement('button');
+  more.className='more';
+  more.textContent='🎲 +'+MORE_STEP;
+  more.title = total>=MAX_PER_DIFF ? `이 난이도는 ${MAX_PER_DIFF}문제까지예요`
+                                   : '무작위로 새 문제 '+MORE_STEP+'개를 더 만듭니다 (푼 기록은 그대로)';
+  more.disabled = total>=MAX_PER_DIFF;
+  more.onclick = addMoreProblems;
+  wrap.appendChild(more);
   document.getElementById('scoreLabel').textContent=
-    `${state.done[state.diff].filter(Boolean).length} / 10 완료`;
+    `${state.done[state.diff].filter(Boolean).length} / ${total} 완료`;
 }
 
 /* ---------------- 경고 토스트 ---------------- */
