@@ -8,18 +8,18 @@
 <title>블록 뷰 매칭</title>
 <style>
   :root{
-    --bg: #15171c;
-    --panel: #1c1f26;
-    --panel2: #22262f;
-    --line: #2e3340;
-    --text: #e9ebf0;
-    --sub: #8a90a0;
-    --accent: #ff7a45;
-    --good: #4fd17a;
-    --bad: #ff5c5c;
+    --bg: #f6f7fb;
+    --panel: #ffffff;
+    --panel2: #f3f5fa;
+    --line: #e8ebf2;
+    --text: #2b2f3a;
+    --sub: #5f667a;
+    --accent: #ff5612;
+    --good: #2ba453;
+    --bad: #ff5252;
     --red: #e6543f;
     --blue: #3f7fe6;
-    --yellow: #e6c23f;
+    --yellow: #a98916;
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
@@ -54,7 +54,7 @@
     padding:7px 14px; border-radius:6px; font-size:13px; cursor:pointer;
     font-weight:600; transition:.15s;
   }
-  .seg button.active{background:var(--accent); color:#1a1208;}
+  .seg button.active{background:var(--accent); color:#faf7f3;}
   .seg button:hover:not(.active){color:var(--text);}
 
   .num-grid{display:flex; gap:5px; flex-wrap:wrap;}
@@ -62,7 +62,7 @@
     width:30px;height:30px;border-radius:6px;border:1px solid var(--line);
     background:var(--panel2); color:var(--sub); font-size:12px; cursor:pointer;
   }
-  .num-grid button.active{background:var(--accent); color:#1a1208; border-color:var(--accent); font-weight:700;}
+  .num-grid button.active{background:var(--accent); color:#faf7f3; border-color:var(--accent); font-weight:700;}
   .num-grid button.done{border-color:var(--good); color:var(--good);}
   .num-grid button.more{width:auto;padding:0 9px;border-style:dashed;color:var(--accent);font-weight:700;}
   .num-grid button.more:disabled{opacity:.4;cursor:default;}
@@ -90,7 +90,7 @@
     background:var(--panel2); border:1px solid var(--line); border-radius:8px;
     padding:8px; text-align:center; transition:border-color .15s, box-shadow .15s;
   }
-  .view-box.matched{ border-color:rgba(79,209,122,.55); box-shadow:0 0 0 1px rgba(79,209,122,.35) inset; }
+  .view-box.matched{ border-color:rgba(43,164,83,.55); box-shadow:0 0 0 1px rgba(43,164,83,.35) inset; }
   .view-box .label{font-size:11px; color:var(--sub); margin-bottom:6px; font-weight:600; letter-spacing:.4px;}
   .view-box.matched .label{ color:var(--good); }
   .view-grid{
@@ -98,7 +98,7 @@
     grid-template-columns:repeat(var(--n,4),18px);
   }
   .vcell{
-    width:18px;height:18px;border-radius:3px; background:#15171c; border:1px solid #2a2e38;
+    width:18px;height:18px;border-radius:3px; background:#f6f7fb; border:1px solid #ecedf1;
   }
   .vcell.mismatch{outline:2px solid var(--bad); outline-offset:-1px;}
 
@@ -110,13 +110,13 @@
     background:var(--panel2); border:1px solid var(--line); color:var(--sub);
     padding:7px 12px; border-radius:7px; font-size:12px; cursor:pointer; font-weight:600;
   }
-  .layer-tabs button.active{background:#2c3140; color:var(--text); border-color:var(--accent);}
+  .layer-tabs button.active{background:#eaebf0; color:var(--text); border-color:var(--accent);}
 
   .editor-grid{
     display:grid; gap:4px; width:fit-content;
   }
   .ecell{
-    width:42px;height:42px;border-radius:6px; background:#0f1116;
+    width:42px;height:42px;border-radius:6px; background:#f5f6f8;
     border:1px solid var(--line); cursor:pointer; transition:.1s;
     position:relative;
   }
@@ -125,7 +125,7 @@
   /* the cell directly below current layer that already has a block — shown as a faint footprint */
   .ecell.support::after{
     content:''; position:absolute; inset:6px; border-radius:4px;
-    border:1px dashed #3a4152;
+    border:1px dashed #dde0e7;
   }
 
   .side{display:flex; flex-direction:column; gap:14px;}
@@ -145,7 +145,7 @@
   }
   .cyc-n{
     width:18px; height:18px; flex-shrink:0; border-radius:5px;
-    background:#0f1116; border:1px solid var(--line); color:var(--sub);
+    background:#f5f6f8; border:1px solid var(--line); color:var(--sub);
     font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center;
   }
   .swatch{width:16px;height:16px;border-radius:4px; flex-shrink:0;}
@@ -155,7 +155,7 @@
     border:none; padding:9px 14px; border-radius:8px; font-size:13px; font-weight:700;
     cursor:pointer; transition:.15s;
   }
-  .btn-primary{background:var(--accent); color:#1a1208;}
+  .btn-primary{background:var(--accent); color:#faf7f3;}
   .btn-primary:hover{filter:brightness(1.1);}
   .btn-ghost{background:var(--panel2); color:var(--text); border:1px solid var(--line);}
   .btn-ghost:hover{border-color:var(--sub);}
@@ -167,23 +167,43 @@
     font-size:13px; font-weight:700; color:var(--sub);
     background:var(--panel2); border:1px solid var(--line); border-radius:999px; padding:5px 12px;
   }
-  .match-status.full{ color:#10301c; background:var(--good); border-color:var(--good); }
+  .match-status.full{ color:#edf8f1; background:var(--good); border-color:var(--good); }
 
   .result-banner{
     margin-top:16px; padding:14px 16px; border-radius:10px; font-size:14px; font-weight:700;
     display:none; align-items:center; gap:10px;
   }
-  .result-banner.ok{display:flex; background:rgba(79,209,122,.12); color:var(--good); border:1px solid rgba(79,209,122,.35);}
-  .result-banner.warn{display:flex; background:rgba(230,194,63,.1); color:var(--yellow); border:1px solid rgba(230,194,63,.3);}
+  .result-banner.ok{display:flex; background:rgba(43,164,83,.12); color:var(--good); border:1px solid rgba(43,164,83,.35);}
+  .result-banner.warn{display:flex; background:rgba(169,137,22,.1); color:var(--yellow); border:1px solid rgba(169,137,22,.3);}
 
   .hint{color:var(--sub); font-size:12px; margin-top:12px; line-height:1.6;}
-  .axis-note{font-size:10px; color:#5d6373; margin-top:6px;}
+  .axis-note{font-size:10px; color:#7a8090; margin-top:6px;}
   /* 📖 먼저 보고 시작하기 (figs.js 그림 — 그림 안에 흰 종이 바탕이 들어 있다) */
   .learnbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:0 0 14px;padding:2px 16px 16px}
   .learnbox>summary{cursor:pointer;font-weight:800;font-size:15px;padding:12px 0;color:var(--text)}
   .learnbox>summary small{font-weight:600;color:var(--sub);margin-left:6px;font-size:12.5px}
   .learnbox figcaption{color:var(--sub)}
   @media(max-width:560px){.learnbox{padding:2px 8px 10px}}
+
+  /* ── 귀여운 키트 (lighten.py 2026-12-08) — 통통한 단추·둥근 카드 ── */
+  .panel,.card{border-width:2px;border-radius:24px;box-shadow:0 4px 0 #e8ebf2}
+  .tab{border-width:2px;border-radius:16px;font-weight:800;box-shadow:0 3px 0 #e8ebf2;transition:transform .07s,box-shadow .07s}
+  .tab:active{transform:translateY(3px);box-shadow:none}
+  .tab[aria-pressed="true"],.tab.on,.tab.active{box-shadow:0 3px 0 #3361e0}
+  .tab.arcade{background:#ffb020;color:#fff;border-color:#ffb020;box-shadow:0 3px 0 #e0900a}
+  .tab.arcade:hover{color:#fff;filter:brightness(1.05)}
+  .btn{border-radius:16px;font-weight:900;transition:transform .07s,box-shadow .07s}
+  .btn:not(.ghost):not(:disabled){box-shadow:0 4px 0 #3361e0}
+  .btn.ghost{border-width:2px;box-shadow:0 4px 0 #e8ebf2}
+  .btn.sec:not(:disabled){box-shadow:0 4px 0 #dfe3ec}
+  .btn.green:not(:disabled){box-shadow:0 4px 0 #11803a}
+  .btn.red:not(:disabled){box-shadow:0 4px 0 #b8304a}
+  .btn:active:not(:disabled){transform:translateY(4px);box-shadow:none}
+  .choice{border-radius:16px;box-shadow:0 3px 0 #e8ebf2}
+  .choice.correct{box-shadow:0 3px 0 #58cc6a}
+  .choice.wrong{box-shadow:0 3px 0 #ff8a9a}
+  /* 수업 슬라이드 칠판은 예전 어두운 변수 그대로 */
+  #bp,#bp-menu,.bp-ov{--bg: #15171c;--panel: #1c1f26;--panel2: #22262f;--line: #2e3340;--text: #e9ebf0;--sub: #8a90a0;--accent: #ff7a45;--good: #4fd17a;--bad: #ff5c5c;--red: #e6543f;--blue: #3f7fe6;--yellow: #e6c23f}
 </style>
 </head>
 <body>
