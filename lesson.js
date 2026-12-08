@@ -24,7 +24,7 @@
 
 var st = document.createElement('style');
 st.textContent =
-  '#bp .bp-fig{background:#0f1a27;border-color:#2f3b4f}' +
+  '#bp .bp-fig{background:#fff;border-color:#e8ebf2}' +
   '#bp .bp-fig .lfig{flex:1 1 100%;width:100%;min-width:0;display:flex;gap:2vw;' +
   '  align-items:center;justify-content:center;flex-wrap:wrap}' +
   '#bp .bp-fig .lfig>div{flex:1 1 0;min-width:0;text-align:center}' +
@@ -47,7 +47,7 @@ st.textContent =
   '#bp-in.compact .bp-fig .bvarr svg{max-height:6vh}' +
   '@media(max-width:640px){#bp .bp-fig .bvarr svg{max-height:7vh}' +
   '  #bp-in.compact .bp-fig .bvarr svg{max-height:4.5vh}}' +
-  '#bp .bp-fig .lcap{color:#93a2ba;font-weight:800;margin-top:3px;' +
+  '#bp .bp-fig .lcap{color:#4b5263;font-weight:800;margin-top:3px;' +
   '  font-size:clamp(11px,1vw,17px)}';
 document.head.appendChild(st);
 
@@ -108,7 +108,7 @@ function isoSvg(list) {
     var cx = ox + (x - (n - 1 - z)) * tw, cy = oy + (x + (n - 1 - z)) * th + cht;
     out += '<path d="M' + cx + ' ' + (cy - th) + ' L' + (cx + tw) + ' ' + cy +
            ' L' + cx + ' ' + (cy + th) + ' L' + (cx - tw) + ' ' + cy + ' z" ' +
-           'fill="none" stroke="rgba(255,255,255,.10)" stroke-width="1"/>';
+           'fill="none" stroke="rgba(43,47,58,.22)" stroke-width="1"/>';
   }
   /* 앞-오른쪽에서 본다 — 게임의 render3D 와 같다(2026-09-30 둘 다 고침). z 대신 n-1-z */
   var bs = list.slice().sort(function (a, b) { return (a[0] - a[2]) - (b[0] - b[2]) || a[1] - b[1]; });
@@ -131,13 +131,13 @@ function isoSvg(list) {
 function gridSvg(grid, mark) {
   var s = 26, n = grid.length, pad = 3, out = '';
   for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
-    var col = grid[r][c] ? HEX[grid[r][c]] : 'rgba(255,255,255,.05)';
+    var col = grid[r][c] ? HEX[grid[r][c]] : '#f3f5fa';
     out += '<rect x="' + (pad + c * s) + '" y="' + (pad + r * s) + '" width="' + (s - 2) + '" height="' + (s - 2) +
-           '" rx="3" fill="' + col + '" stroke="rgba(255,255,255,.16)" stroke-width="1"/>';
+           '" rx="3" fill="' + col + '" stroke="#d8dce6" stroke-width="1"/>';
   }
   if (mark) {
     out += '<text x="' + (pad + n * s / 2) + '" y="' + (pad + n * s + 13) +
-           '" text-anchor="middle" fill="#93a2ba" font-size="11" font-weight="700">' + mark + '</text>';
+           '" text-anchor="middle" fill="#5f667a" font-size="11" font-weight="700">' + mark + '</text>';
   }
   var H = pad * 2 + n * s + (mark ? 17 : 0);
   return '<svg viewBox="0 0 ' + (pad * 2 + n * s) + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">' + out + '</svg>';
@@ -192,17 +192,17 @@ function planesSvg() {
   var t =
     '<svg viewBox="0 0 300 210" xmlns="http://www.w3.org/2000/svg">' +
     /* 입화면 — 뒤쪽 수직면 */
-    '<path d="M60 20 L210 20 L210 140 L60 140 z" fill="#2a3a52" stroke="#7f93ad"/>' +
+    '<path d="M60 20 L210 20 L210 140 L60 140 z" fill="#e8f0ff" stroke="#5f7a99"/>' +
     /* 측화면 — 오른쪽 수직면 */
-    '<path d="M210 20 L268 52 L268 172 L210 140 z" fill="#24334a" stroke="#7f93ad"/>' +
+    '<path d="M210 20 L268 52 L268 172 L210 140 z" fill="#dde7fb" stroke="#5f7a99"/>' +
     /* 평화면 — 아래 수평면 */
-    '<path d="M60 140 L210 140 L268 172 L118 172 z" fill="#1e2b3e" stroke="#7f93ad"/>' +
-    '<text x="135" y="80" fill="#cfe0f5" font-size="13" font-weight="800" text-anchor="middle">입화면</text>' +
-    '<text x="135" y="96" fill="#8fa3bd" font-size="11" text-anchor="middle">→ 정면도</text>' +
-    '<text x="241" y="104" fill="#cfe0f5" font-size="12" font-weight="800" text-anchor="middle">측화면</text>' +
-    '<text x="241" y="119" fill="#8fa3bd" font-size="10" text-anchor="middle">→ 측면도</text>' +
-    '<text x="163" y="160" fill="#cfe0f5" font-size="12" font-weight="800" text-anchor="middle">평화면</text>' +
-    '<text x="163" y="172" fill="#8fa3bd" font-size="10" text-anchor="middle">→ 평면도</text>' +
+    '<path d="M60 140 L210 140 L268 172 L118 172 z" fill="#d3e0f8" stroke="#5f7a99"/>' +
+    '<text x="135" y="80" fill="#1d3a6b" font-size="13" font-weight="800" text-anchor="middle">입화면</text>' +
+    '<text x="135" y="96" fill="#4b5f7a" font-size="11" text-anchor="middle">→ 정면도</text>' +
+    '<text x="241" y="104" fill="#1d3a6b" font-size="12" font-weight="800" text-anchor="middle">측화면</text>' +
+    '<text x="241" y="119" fill="#4b5f7a" font-size="10" text-anchor="middle">→ 측면도</text>' +
+    '<text x="163" y="160" fill="#1d3a6b" font-size="12" font-weight="800" text-anchor="middle">평화면</text>' +
+    '<text x="163" y="172" fill="#4b5f7a" font-size="10" text-anchor="middle">→ 평면도</text>' +
     '</svg>';
   return t;
 }
@@ -211,15 +211,15 @@ function planesSvg() {
 function markSvg(third) {
   function cone(x) {   /* 사다리꼴 — 좁은 쪽이 왼쪽 */
     return '<path d="M' + x + ' 28 L' + (x + 46) + ' 14 L' + (x + 46) + ' 74 L' + x + ' 60 z" ' +
-           'fill="none" stroke="#e6e9ef" stroke-width="2"/>' +
+           'fill="none" stroke="#1c2430" stroke-width="2"/>' +
            '<line x1="' + (x - 6) + '" y1="44" x2="' + (x + 52) + '" y2="44" ' +
-           'stroke="#7f93ad" stroke-width="1" stroke-dasharray="7 3 2 3"/>';
+           'stroke="#5f7a99" stroke-width="1" stroke-dasharray="7 3 2 3"/>';
   }
   function circ(x) {   /* 동심원 */
-    return '<circle cx="' + (x + 24) + '" cy="44" r="27" fill="none" stroke="#e6e9ef" stroke-width="2"/>' +
-           '<circle cx="' + (x + 24) + '" cy="44" r="14" fill="none" stroke="#e6e9ef" stroke-width="2"/>' +
+    return '<circle cx="' + (x + 24) + '" cy="44" r="27" fill="none" stroke="#1c2430" stroke-width="2"/>' +
+           '<circle cx="' + (x + 24) + '" cy="44" r="14" fill="none" stroke="#1c2430" stroke-width="2"/>' +
            '<line x1="' + (x - 6) + '" y1="44" x2="' + (x + 54) + '" y2="44" ' +
-           'stroke="#7f93ad" stroke-width="1" stroke-dasharray="7 3 2 3"/>';
+           'stroke="#5f7a99" stroke-width="1" stroke-dasharray="7 3 2 3"/>';
   }
   return '<svg viewBox="0 0 160 92" xmlns="http://www.w3.org/2000/svg">' +
          (third ? circ(8) + cone(94) : cone(14) + circ(88)) + '</svg>';
