@@ -102,6 +102,15 @@
     width:18px;height:18px;border-radius:3px; background:#f6f7fb; border:1px solid #ecedf1;
   }
   .vcell.mismatch{outline:2px solid var(--bad); outline-offset:-1px;}
+  .compare-panel{width:clamp(190px,72vw,340px);max-width:100%;margin-top:12px;}
+  .compare-panel summary{width:fit-content;color:var(--text);font-weight:700;font-size:14px;cursor:pointer;padding:8px 0;}
+  .compare-panel label,.compare-panel p{font-size:13px;}
+  .compare-panel select{font:inherit;color:var(--text);background:var(--panel2);padding:6px;border:1px solid var(--line);border-radius:6px;}
+  .compare-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0;}
+  .compare-pair .view-grid{width:100%;grid-template-columns:repeat(var(--n),minmax(0,1fr));}
+  .compare-pair .vcell{width:auto;height:auto;min-width:0;aspect-ratio:1;}
+  .compare-pair .label{font-size:13px;}
+  .compare-panel p{margin:5px 0;line-height:1.5;}
 
   .build-area{display:grid; grid-template-columns: max-content 1fr; gap:22px; align-items:start;}
   @media (max-width:760px){ .build-area{grid-template-columns:1fr;} }
@@ -262,6 +271,12 @@ span.gi-veil{display:inline-block}
         <div class="layer-tabs" id="layerTabs"></div>
         <div class="editor-grid" id="editorGrid"></div>
         <div class="axis-note">↑ = 안쪽(뒤) · ↓ = 바깥쪽(앞) · ← x → · 점선 = 아래층에 블록 있음(받침)</div>
+        <details class="compare-panel" id="comparePanel">
+          <summary>힌트 · 한 방향 크게 비교</summary>
+          <label>보는 방향 <select id="compareView"></select></label>
+          <div class="compare-pair" id="comparePair"></div>
+          <p id="compareStatus" role="status"></p>
+        </details>
       </div>
 
       <div class="side">
@@ -466,6 +481,31 @@ function renderTargetViews(){
   VIEW_ORDER.forEach(k=> wrap.appendChild(makeViewBox(VIEW_LABELS[k], views[k], null, false)));
 }
 
+const comparePanel=document.getElementById('comparePanel');
+const compareView=document.getElementById('compareView');
+VIEW_ORDER.forEach(k=>compareView.add(new Option(VIEW_LABELS[k], k)));
+function renderComparison(tv,pv){
+  const k=compareView.value, target=tv[k], player=pv[k], differences=diffGrid(target,player);
+  const pair=document.getElementById('comparePair');
+  pair.replaceChildren();
+  for(const [label,grid,marks] of [['목표',target,null],['내 투영도',player,differences]]){
+    const box=makeViewBox(label,grid,marks,false);
+    box.setAttribute('role','img');
+    const rows=grid.map((row,i)=>(i+1)+'행 '+row.map(c=>COLOR_NAME[c]||'빈칸').join(', '));
+    box.setAttribute('aria-label',[label,VIEW_LABELS[k],...rows].join('. '));
+    pair.appendChild(box);
+  }
+  const count=differences.flat().filter(Boolean).length;
+  document.getElementById('compareStatus').textContent=count
+    ? '다른 칸 '+count+'개 · 테두리를 보며 위 조립판에서 블록을 바꿔 보세요.'
+    : '이 방향은 목표와 일치합니다.';
+}
+function refreshComparison(){
+  if(comparePanel.open) renderComparison(computeViews(state.target),computeViews(state.build));
+}
+comparePanel.addEventListener('toggle',refreshComparison);
+compareView.addEventListener('change',refreshComparison);
+
 function renderPlayerViews(){
   const tv=computeViews(state.target);
   const pv=computeViews(state.build);
@@ -477,6 +517,7 @@ function renderPlayerViews(){
     if(eq) matched++;
     wrap.appendChild(makeViewBox(VIEW_LABELS[k], pv[k], eq?null:diffGrid(tv[k],pv[k]), eq));
   });
+  if(comparePanel.open) renderComparison(tv,pv);
   updateMatchStatus(matched, VIEW_ORDER.length);
 }
 
