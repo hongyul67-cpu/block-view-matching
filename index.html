@@ -212,18 +212,16 @@
   .choice{border-radius:16px;box-shadow:0 3px 0 #e8ebf2}
   .choice.correct{box-shadow:0 3px 0 #58cc6a}
   .choice.wrong{box-shadow:0 3px 0 #ff8a9a}
-/* 수업 슬라이드 정답 유출 막기(12-09) — 그림·캡션 글자에 그 장의 빈칸 답이 있으면 빈칸을 다 열 때까지 흐리게 가린다.
-   빈칸(.bp-bl)이 하나라도 닫혀 있으면 흐림 — 열리는 대로 CSS 가 알아서 걷는다. 크게 보기 창(#bp-zin)도 같다. */
-.gi-vw{position:relative}
-.gi-veil{transition:filter .35s,opacity .35s}
-span.gi-veil{display:inline-block}
-#bp-in:has(.bp-bl:not(.on)) .gi-veil,#bp-zin:has(.bp-bl:not(.on)) .gi-veil{filter:blur(9px) grayscale(.3);opacity:.75}
-.gi-vw::after{content:"🔒 빈칸을 다 열면 그림이 보여요";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:#2b2f3a;border:2px solid #c9d3ea;border-radius:12px;padding:.35em .9em;font-size:clamp(12px,1.1vw,20px);font-weight:700;white-space:nowrap;pointer-events:none;display:none}
-#bp-in:has(.bp-bl:not(.on)) .gi-vw::after,#bp-zin:has(.bp-bl:not(.on)) .gi-vw::after{display:block}
-/* 발문·퀴즈 글이 빈칸 답을 말하면 퀴즈 통째로(문제·보기·해설) 흐림 — 보기 하나만 흐리면 그게 정답 힌트가 된다(12-09) */
-.gi-qlock{display:none;font-size:.78em;font-weight:700;background:#fff;color:#2b2f3a;border:2px solid #c9d3ea;border-radius:10px;padding:.05em .6em;margin-right:.45em;vertical-align:middle}
-#bp-in:has(.bp-bl:not(.on)) .gi-qlock,#bp-zin:has(.bp-bl:not(.on)) .gi-qlock{display:inline-block}
-.ps-root .gi-qlock{display:none!important}
+/* 화면 폭에 맞춰 격자와 수업 발문을 읽는다. */
+#practiceAgain[hidden]{display:none}
+.result-banner{word-break:keep-all;overflow-wrap:anywhere;line-height:1.55}
+@media(max-width:540px){
+  .view-box{min-width:0}
+  .view-grid{grid-template-columns:repeat(var(--n,4), min(16px,3.45vw))}
+  .vcell{width:min(16px,3.45vw);height:min(16px,3.45vw)}
+  .build-area>*{min-width:0}
+  .actions .btn{padding:9px 10px}
+}
 </style>
 </head>
 <body>
@@ -231,7 +229,7 @@ span.gi-veil{display:inline-block}
 
   <header>
     <h1>블록 <span>뷰</span> 매칭</h1>
-    <div class="meta">5개 투영도(정면·우측·좌측·후면·평면)를 보고 같은 3D 구조를 완성하세요</div>
+    <div class="meta">5개 투영도(정면·우측·좌측·후면·평면)를 보고 다섯 그림의 위치와 색이 모두 맞도록 블록을 쌓으세요</div>
     <!-- 선생님용 입구 — 학생용 화면은 그대로 두고, 같은 내용을 교실 화면용 슬라이드로 한 벌 더 연다.
          화면(board-pro.js)은 links 의 공용 파일이고 원고(lesson.js)만 이 저장소 것이다. -->
     <button type="button" id="openBoard"
@@ -291,7 +289,8 @@ span.gi-veil{display:inline-block}
         <div class="actions">
           <button class="btn btn-ghost" id="undoBtn">되돌리기</button>
           <button class="btn btn-ghost" id="resetBtn">초기화</button>
-          <button class="btn btn-ghost" id="answerBtn">정답 보기</button>
+          <button class="btn btn-ghost" id="answerBtn">예시 답 보기</button>
+          <button class="btn btn-primary" id="practiceAgain" hidden>다시 연습 · 첫 기록 유지</button>
         </div>
       </div>
     </div>
@@ -336,6 +335,8 @@ let state = {
   puzzles: {},
   done: Object.fromEntries(DIFFS.map(d=>[d, Array(startCount(d)).fill(false)])),
   peeked: Object.fromEntries(DIFFS.map(d=>[d, Array(startCount(d)).fill(false)])),  // '정답 보기'로 완료한 문제
+  results:new Map(),
+  practice:false,
   target: null,
   build: null,
   history: [],
@@ -379,16 +380,19 @@ function generatePuzzle(diff){
   return cells;
 }
 
-/* 같은 모양(위치+색)이 이미 있는 문제와 겹치면 다시 만든다 */
-function puzzleSig(cells){ return [...cells.entries()].map(e=>e[0]+':'+e[1]).sort().join('|'); }
-function addPuzzles(d, n){
-  const list = state.puzzles[d] || (state.puzzles[d] = []);
-  const seen = new Set(list.map(puzzleSig));
+/* 내부의 가려진 색만 다른 경우도 화면에서는 같은 문제다. */
+function puzzleSig(cells,d){
+  const views=computeViews(cells,DIFF_CONF[d].grid);
+  return Object.values(views).map(grid=>grid.flat().map(c=>c?c[0]:"-").join("")).join("/");
+}
+function addPuzzles(d,n){
+  const list=state.puzzles[d] || (state.puzzles[d]=[]);
+  const seen=new Set(list.map(p=>puzzleSig(p,d)));
   for(let i=0;i<n;i++){
-    let p, t=0;
-    do { p = generatePuzzle(d); t++; } while(seen.has(puzzleSig(p)) && t<30);
-    seen.add(puzzleSig(p));
-    list.push(p);
+    let p,sig;
+    do{p=generatePuzzle(d);sig=puzzleSig(p,d);}
+    while(p.size<DIFF_CONF[d].count[0]||seen.has(sig));
+    seen.add(sig); list.push(p);
   }
 }
 function buildAllPuzzles(){
@@ -414,7 +418,7 @@ function addMoreProblems(){
    left  : (z,y), x 최소(가장 왼쪽).           가로 = N-1-z  (뒤=왼쪽, 앞=오른쪽)
    top   : (x,z), y 최대(가장 위).             세로 = N-1-z(뒤가 위), 가로 = x
 */
-function computeViews(cellMap){
+function computeViews(cellMap,N=DIFF_CONF[state.diff].grid){
   const front=grid2(N,N), back=grid2(N,N), right=grid2(N,N), left=grid2(N,N), top=grid2(N,N);
   for(let x=0;x<N;x++){
     for(let y=0;y<N;y++){
@@ -527,28 +531,36 @@ function updateMatchStatus(m, total){
   el.classList.toggle('full', m===total);
   if(m===total && state.build.size>0 && !state.solved){
     state.solved=true;
-    state.locked=true;                 // 채점 후 편집 잠금 — 재시작해야 다시 가능
+    state.locked=true;
     clearInterval(state.timerInt);
-    state.done[state.diff][state.problemIndex]=true;
-    state.peeked[state.diff][state.problemIndex]=state.usedAnswer;  // 정답보기 사용 여부 기록
-    /* 랭킹전 — 한 문제를 풀 때마다 정산. 정답보기를 쓰면 절반만 인정한다 */
-    if(window.RankKit) RankKit.award(state.usedAnswer?50:100, '정투상도 — '+state.diff);
+    const id=state.diff+":"+state.problemIndex;
+    if(!state.results.has(id)){
+      state.done[state.diff][state.problemIndex]=true;
+      state.peeked[state.diff][state.problemIndex]=state.usedAnswer;
+      state.results.set(id,{build:new Map(state.build),time:document.getElementById("timer").textContent,peek:state.usedAnswer});
+      if(window.RankKit) RankKit.award(state.usedAnswer?50:100,"정투상도 — "+state.diff);
+    }
     renderNumGrid();
     lockEditing();
-    const banner=document.getElementById('resultBanner');
-    clearTimeout(warnTimeout);
-    banner.className='result-banner ok';
-    banner.textContent = state.usedAnswer
-      ? '💡 정답을 불러와 채점 완료했습니다. 더 이상 수정할 수 없어요 — 위의 문제 번호(또는 난이도)를 다시 눌러 재시작하세요.'
-      : '🎉 완성! 5개 뷰가 모두 일치합니다. 다시 풀려면 문제 번호를 다시 눌러 재시작하세요.';
+    showResult(state.practice);
   }
 }
-
+function showResult(practice){
+  const banner=document.getElementById("resultBanner");
+  clearTimeout(warnTimeout);
+  banner.className="result-banner ok";
+  const first=state.results.get(state.diff+":"+state.problemIndex);
+  const label=first.peek?"예시 답 확인":"스스로 해결";
+  banner.textContent=(practice?"다시 연습 완료 · 첫 기록 유지 ("+label+")":label+" · 첫 기록 저장")
+    +" — "+(state.usedAnswer?"가능한 답 한 가지입니다. ":"다섯 방향의 칸과 색이 모두 일치합니다. ")
+    +"평면에서는 각 자리의 맨 위 색을, 나머지 그림에서는 그 방향에서 가장 가까운 색을 비교합니다.";
+}
 function lockEditing(){
   document.getElementById('undoBtn').disabled=true;
   document.getElementById('resetBtn').disabled=true;
   document.getElementById('answerBtn').disabled=true;
   document.getElementById('editorGrid').classList.add('locked');
+  document.getElementById('practiceAgain').hidden=false;
 }
 
 /* ---------------- 3D 아이소메트릭 미리보기 ---------------- */
@@ -729,6 +741,7 @@ function renderNumGrid(){
   for(let i=0;i<total;i++){
     const btn=document.createElement('button');
     btn.textContent=i+1;
+    if(state.done[state.diff][i]) btn.title=state.peeked[state.diff][i]?'첫 기록 · 예시 답 확인':'첫 기록 · 스스로 해결';
     if(i===state.problemIndex) btn.classList.add('active');
     if(state.done[state.diff][i]) btn.classList.add('done');
     btn.onclick=()=> loadProblem(state.diff,i);
@@ -769,17 +782,23 @@ function startTimer(){
 }
 
 /* ---------------- 문제 로드 ---------------- */
-function loadProblem(diff, idx){
+function loadProblem(diff, idx, practice=false){
+  clearInterval(state.timerInt);
+  const first=state.results.get(diff+":"+idx);
+  const restore=!!first&&!practice;
+  state.practice=!!first&&practice;
+  document.getElementById("practiceAgain").hidden=true;
+  document.getElementById("timer").textContent=restore?first.time:"00:00";
   state.diff=diff;
   N=DIFF_CONF[diff].grid;             // 난이도에 맞는 격자 크기로 전환
   state.problemIndex=idx;
   state.target=state.puzzles[diff][idx];
-  state.build=new Map();
+  state.build=restore?new Map(first.build):new Map();
   state.history=[];
   state.currentLayer=0;
-  state.solved=false;
-  state.locked=false;
-  state.usedAnswer=false;
+  state.solved=restore;
+  state.locked=restore;
+  state.usedAnswer=restore&&first.peek;
 
   document.querySelectorAll('#diffSeg button').forEach(b=> b.classList.toggle('active', b.dataset.diff===diff));
   clearTimeout(warnTimeout);
@@ -794,8 +813,18 @@ function loadProblem(diff, idx){
   renderLayerTabs();
   renderNumGrid();
   syncBuild();
-  startTimer();
+  if(restore){lockEditing();showResult(false);}
+  else{
+    if(state.practice){
+      banner.className='result-banner warn';
+      banner.textContent='다시 연습 중 · 처음 저장한 점수와 풀이 방식은 바뀌지 않습니다.';
+    }
+    startTimer();
+  }
 }
+document.getElementById("practiceAgain").addEventListener("click",()=>{
+  if(state.locked)loadProblem(state.diff,state.problemIndex,true);
+});
 
 /* ---------------- 이벤트 ---------------- */
 document.getElementById('diffSeg').addEventListener('click', e=>{
@@ -803,13 +832,13 @@ document.getElementById('diffSeg').addEventListener('click', e=>{
   if(btn) loadProblem(btn.dataset.diff,0);
 });
 document.getElementById('undoBtn').addEventListener('click', ()=>{
-  if(!state.history.length) return;
+  if(state.locked||!state.history.length) return;
   state.build=state.history.pop();
   if(!state.history.length) document.getElementById('undoBtn').disabled=true;
   syncBuild();
 });
 document.getElementById('resetBtn').addEventListener('click', ()=>{
-  if(state.build.size===0) return;
+  if(state.locked||state.build.size===0) return;
   pushHistory();
   state.build=new Map();
   syncBuild();
@@ -976,27 +1005,7 @@ document.getElementById('openBoard').onclick = function(){
     alert('수업 슬라이드를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.'); return;
   }
   var ALL=window.LESSON, LF=window.LESSFIG||{}, units=[];
-  /* 수업 슬라이드 정답 유출 막기(12-09) — 그림·캡션·발문·퀴즈 글자에 그 장 빈칸({{답}})이 있으면 빈칸을 다 열 때까지 흐림 */
-  const norm = x => String(x).replace(/<[^>]+>/g,' ').replace(/&[a-z#0-9]+;/gi,' ').replace(/[\s·,()\[\]~\-–—→\/:.「」]+/g,'');
-  const leak = (txt, pts) => {
-    const T = norm(txt), re = /\{\{([^}]+)\}\}/g, all = (pts||[]).join(' '); let m;
-    while((m = re.exec(all))){ const A = norm(m[1]); if(A && T.indexOf(A) >= 0) return true; }
-    return false;
-  };
-  const QLOCK = w => '<span class="gi-qlock">🔒 빈칸을 다 열면 '+w+'가 보여요</span>';
-  const VW = x => '<span class="gi-veil">'+x+'</span>';
-  window.LESSON.forEach(s => {
-    if(s._qv) return; s._qv = 1;
-    const lk = t => t != null && t !== '' && leak(t, s.pts);
-    if(s.cap && leak(s.cap, s.pts)) s.cap = VW(s.cap);
-    if(lk(s.ask)) s.ask = QLOCK('발문') + VW(s.ask);
-    if(s.ansq && (lk(s.ansq) || (s.anso||[]).some(lk) || lk(s.anse))){
-      s.ansq = QLOCK('퀴즈') + VW(s.ansq);
-      s.anso = (s.anso||[]).map(VW);
-      if(s.anse) s.anse = VW(s.anse);
-    } else if(!s.ansq && lk(s.anse)) s.anse = VW(s.anse);
-  });
-  const veilFig = (h, s) => (h && leak(h, s.pts)) ? '<div class="gi-vw"><div class="gi-veil">'+h+'</div></div>' : h;
+  /* 수업은 그림을 먼저 열고 형성평가는 단원별로 분리한다. */
   ALL.forEach(function(s){ if(units.indexOf(s.u)<0) units.push(s.u); });
   var menu = units.map(function(u){
     var list = ALL.filter(function(s){ return s.u===u; });
@@ -1011,10 +1020,10 @@ document.getElementById('openBoard').onclick = function(){
               run:{ kind:'blank' } });
   BoardPro.open({
     title:'📽️ 블록 뷰 매칭 · 수업 슬라이드',
-    sub:'요점 → <b>발문</b> → 퀴즈 → 정답을 하나씩 엽니다. 화면 어디든 바로 판서됩니다.<br>'+
+    sub:'그림을 먼저 보고 설명한 뒤 <b>같이 복습하자</b>를 엽니다. 형성평가는 단원별로 따로 진행합니다.<br>'+
         '요점 속 <b>파란 빈칸</b>은 눌러야 답이 보입니다.',
     menu: menu,
-    fig: function(s){ return veilFig((s.fig && LF[s.fig]) ? LF[s.fig]() : '', s); }
+    fig: function(s){ return (s.fig && LF[s.fig]) ? LF[s.fig]() : ''; }
   });
 };
 </script>

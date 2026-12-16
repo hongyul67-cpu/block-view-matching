@@ -29,7 +29,7 @@ var FIGS = (function () {
   var N = 3;
   /* 슬라이드와 같은 블록 — [x, y, z, 색] */
   var BLOCKS = [[0, 0, 0, 'red'], [1, 0, 0, 'red'], [1, 1, 0, 'blue'], [1, 0, 1, 'yellow'], [2, 0, 1, 'blue']];
-  var BLOCKS2 = [[0, 0, 0, 'red'], [1, 0, 0, 'red'], [1, 1, 0, 'blue'], [1, 0, 1, 'yellow']];
+  var BLOCKS2 = [[0, 0, 0, 'red'], [1, 0, 0, 'red'], [1, 1, 0, 'blue'], [1, 0, 1, 'yellow'], [2, 0, 0, 'blue']];
 
   /* 게임의 computeViews 와 같은 규칙 */
   function views(list) {
